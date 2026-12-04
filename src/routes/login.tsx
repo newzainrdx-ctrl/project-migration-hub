@@ -15,8 +15,6 @@ import {
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { MemberCounts } from "@/components/site/MemberCounts";
-import { ReaderCountries } from "@/components/site/ReaderCountries";
 import { Checkbox } from "@/components/ui/checkbox";
 import { CountrySelect } from "@/components/site/CountrySelect";
 import { Label } from "@/components/ui/label";
@@ -222,7 +220,6 @@ function LoginPage() {
               waiting
             </li>
           </ul>
-          <MemberCounts className="mt-8" />
         </div>
       </aside>
 
@@ -271,8 +268,6 @@ function LoginPage() {
             ))}
           </div>
         )}
-
-        <MemberCounts className="mt-6 lg:hidden" />
 
         {forgot ? (
           <SecurityReset initialEmail={email} onDone={() => setForgot(false)} />
@@ -449,8 +444,6 @@ function LoginPage() {
             )}
           </form>
         )}
-
-        {!forgot && <ReaderCountries />}
 
         <p className="mt-8 text-center text-xs text-muted-foreground">
           <Link to="/" className="hover:text-primary">
