@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { PatternPad } from "@/components/announcements/PatternPad";
 import { cn } from "@/lib/utils";
+import { supabase } from "@/integrations/supabase/client";
 import { getLockKind, lockCodeProblem, setLock, type LockKind } from "@/lib/owner-lock";
 
 const KINDS: { id: LockKind; label: string }[] = [
@@ -19,6 +20,30 @@ export function SecurityPanel() {
   const [code, setCode] = useState("");
   const [confirmCode, setConfirmCode] = useState("");
   const [busy, setBusy] = useState(false);
+  const [pw, setPw] = useState("");
+  const [pw2, setPw2] = useState("");
+  const [pwBusy, setPwBusy] = useState(false);
+
+  const changePassword = async () => {
+    if (pw.length < 8) {
+      toast.error("Naya password kam az kam 8 characters ka ho.");
+      return;
+    }
+    if (pw !== pw2) {
+      toast.error("Dono passwords same nahi hain.");
+      return;
+    }
+    setPwBusy(true);
+    const { error } = await supabase.auth.updateUser({ password: pw });
+    setPwBusy(false);
+    if (error) {
+      toast.error("Password change nahi ho saka. Dobara koshish karein.");
+      return;
+    }
+    setPw("");
+    setPw2("");
+    toast.success("Sign-in password badal gaya.");
+  };
 
   useEffect(() => {
     void getLockKind().then(setCurrent);
@@ -94,6 +119,14 @@ export function SecurityPanel() {
       </div>
 
       <div className="gold-frame space-y-4 rounded-2xl bg-card-grad p-5">
+        <div>
+          <h3 className="font-display text-xl">{current ? "Lock badlein" : "Naya lock lagayen"}</h3>
+          {current && (
+            <p className="text-xs text-muted-foreground">
+              Naya PIN, pattern ya password save karte hi purana lock khud badal jayega.
+            </p>
+          )}
+        </div>
         <div className="flex gap-2">
           {KINDS.map((k) => (
             <button
@@ -153,7 +186,35 @@ export function SecurityPanel() {
           </div>
         )}
         <Button disabled={busy} onClick={() => void save()}>
-          <KeyRound /> Lock save karein
+          <KeyRound /> {current ? "Naya lock save karein" : "Lock save karein"}
+        </Button>
+      </div>
+
+      <div className="gold-frame space-y-4 rounded-2xl bg-card-grad p-5">
+        <div>
+          <h3 className="font-display text-xl">Apna sign-in password badlein</h3>
+          <p className="text-xs text-muted-foreground">
+            Yeh woh password hai jis se aap /login par sign in karte hain.
+          </p>
+        </div>
+        <div className="grid gap-3 sm:grid-cols-2">
+          <Input
+            type="password"
+            autoComplete="new-password"
+            placeholder="Naya password"
+            value={pw}
+            onChange={(e) => setPw(e.target.value)}
+          />
+          <Input
+            type="password"
+            autoComplete="new-password"
+            placeholder="Dobara likhein"
+            value={pw2}
+            onChange={(e) => setPw2(e.target.value)}
+          />
+        </div>
+        <Button disabled={pwBusy} onClick={() => void changePassword()}>
+          <KeyRound /> Password badlein
         </Button>
       </div>
     </section>
