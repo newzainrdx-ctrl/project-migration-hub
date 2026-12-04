@@ -98,8 +98,8 @@ export function SecurityReset({
           </Button>
           {noQuestions && (
             <div className="rounded-md border border-border bg-background/40 p-3 text-center text-sm text-muted-foreground">
-              No security questions found for this email. Message {SUPPORT_WHATSAPP_DISPLAY} for
-              help.
+              No security questions found for this email. Contact Sardar (helper) on{" "}
+              {SUPPORT_WHATSAPP_DISPLAY} for help.
               <Button variant="whatsapp" size="sm" className="mt-2 w-full" asChild>
                 <a href={supportWhatsAppLink(email)} target="_blank" rel="noopener noreferrer">
                   <MessageCircle /> Open WhatsApp
@@ -151,6 +151,15 @@ export function SecurityReset({
           <Button type="submit" variant="gold" size="lg" className="w-full" disabled={busy}>
             {busy ? <Loader2 className="animate-spin" /> : <KeyRound />} Change password
           </Button>
+          <div className="rounded-md border border-border bg-background/40 p-3 text-center text-sm text-muted-foreground">
+            Answers bhi bhool gaye? Sardar (helper) se contact karein — wo aapka password reset kar
+            denge. WhatsApp {SUPPORT_WHATSAPP_DISPLAY} ya email sardarrdxhelp@gmail.com
+            <Button variant="whatsapp" size="sm" className="mt-2 w-full" asChild>
+              <a href={supportWhatsAppLink(email)} target="_blank" rel="noopener noreferrer">
+                <MessageCircle /> Contact Sardar on WhatsApp
+              </a>
+            </Button>
+          </div>
         </form>
       )}
       <Button variant="link" className="mt-2 w-full" onClick={onDone}>

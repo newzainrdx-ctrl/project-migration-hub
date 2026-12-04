@@ -10,6 +10,19 @@
 import { defineConfig } from "@lovable.dev/vite-tanstack-config";
 import { VitePWA } from "vite-plugin-pwa";
 
+// On Vercel, old project settings may still point at the previous backend. Force this
+// project's Lovable Cloud URL and publishable (public) key so the Vercel site uses the same data.
+if (process.env["VERCEL"]) {
+  const url = "https://c--a5c7ea51-a251-4194-b7d7-7f551adc298a-prod.lovable.cloud";
+  const key = "sb_publishable_-t04DxbswR70libqOy4DZQ_4NlhoXQM";
+  process.env["VITE_SUPABASE_URL"] = url;
+  process.env["VITE_SUPABASE_PUBLISHABLE_KEY"] = key;
+  process.env["VITE_SUPABASE_PROJECT_ID"] = "rqexyuoxoqnnmwacihbk";
+  process.env["VITE_HOSTED_ON_VERCEL"] = "1";
+  process.env["SUPABASE_URL"] = url;
+  process.env["SUPABASE_PUBLISHABLE_KEY"] = key;
+}
+
 export default defineConfig({
   tanstackStart: {
     // Redirect TanStack Start's bundled server entry to src/server.ts (our SSR error wrapper).

@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import {
   Area,
@@ -13,7 +14,16 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
-import { Activity, CreditCard, Headphones, Loader2, Users } from "lucide-react";
+import {
+  Activity,
+  CreditCard,
+  Download,
+  Headphones,
+  Loader2,
+  TrendingUp,
+  Users,
+} from "lucide-react";
+import { Button } from "@/components/ui/button";
 import { StatCard } from "@/components/admin/fields";
 import { ownerAnalyticsQuery } from "@/lib/analytics";
 import { novels, totalNovels, totalVideos } from "@/lib/catalog";
@@ -57,6 +67,7 @@ function Card({
 
 export function AnalyticsPanel() {
   const { data, isLoading, error } = useQuery(ownerAnalyticsQuery());
+  const [range, setRange] = useState<7 | 14 | 30>(30);
   if (isLoading)
     return (
       <div className="flex items-center gap-2 text-muted-foreground">
@@ -79,6 +90,85 @@ export function AnalyticsPanel() {
     value: Number(c.count),
   }));
 
+  const revenueDaily = data.revenue_daily.slice(-range);
+  const signupsRange = data.signups.slice(-range);
+  const rangeRevenue = revenueDaily.reduce((s, d) => s + Number(d.amount), 0);
+  const rangeSignups = signupsRange.reduce((s, d) => s + Number(d.count), 0);
+  const pct = (a: number, b: number) => (b > 0 ? `${((a / b) * 100).toFixed(1)}%` : "—");
+  const paidCount = Number(paid?.count ?? 0);
+  const prevReaders = Number(data.readers) - Number(data.readers_7d);
+  const insights = [
+    {
+      label: "Reader → paying",
+      value: pct(Number(data.paid_readers), Number(data.readers)),
+      hint: "Conversion rate",
+    },
+    {
+      label: "Weekly growth",
+      value: prevReaders > 0 ? `+${pct(Number(data.readers_7d), prevReaders)}` : "—",
+      hint: "New readers vs last total",
+    },
+    {
+      label: "Active this week",
+      value: pct(Number(data.active_7d), Number(data.readers)),
+      hint: "Of all readers",
+    },
+    {
+      label: "Payment success",
+      value: pct(paidCount, allPayments),
+      hint: `${n(paidCount)} of ${n(allPayments)}`,
+    },
+    {
+      label: "Avg per paying reader",
+      value: `PKR ${n(Math.round(Number(data.paid_readers) ? Number(data.revenue) / Number(data.paid_readers) : 0))}`,
+      hint: "Lifetime value",
+    },
+    {
+      label: "Avg payment",
+      value: `PKR ${n(Math.round(paidCount ? Number(data.revenue) / paidCount : 0))}`,
+      hint: "Per paid payment",
+    },
+    {
+      label: "Listens per reader",
+      value: Number(data.readers)
+        ? (Number(data.total_listens) / Number(data.readers)).toFixed(1)
+        : "—",
+      hint: "Engagement",
+    },
+    {
+      label: "Requests handled",
+      value: pct(Number(data.requests) - Number(data.requests_open), Number(data.requests)),
+      hint: `${n(data.requests_open)} still open`,
+    },
+  ];
+  const allNovels = data.top_novels
+    .filter((x) => x.views > 0 || x.pdf_reads > 0 || x.pdf_downloads > 0)
+    .map((x) => ({ ...x, name: title(x.slug) }));
+
+  const exportCsv = () => {
+    const rows: (string | number)[][] = [["Section", "Name", "Value"]];
+    for (const [k, v] of Object.entries(data))
+      if (typeof v === "number") rows.push(["Summary", k, v]);
+    for (const i of insights) rows.push(["Insight", i.label, i.value]);
+    for (const d of data.revenue_daily) rows.push(["Earnings by day", d.day, d.amount]);
+    for (const d of data.signups) rows.push(["Sign-ups by day", d.day, d.count]);
+    for (const c of data.countries) rows.push(["Country", countryName(c.code) ?? c.code, c.count]);
+    for (const x of allNovels)
+      rows.push([
+        "Novel",
+        x.name,
+        `${x.views} listens / ${x.pdf_reads} reads / ${x.pdf_downloads} downloads`,
+      ]);
+    const csv = rows
+      .map((r) => r.map((c) => `"${String(c).replace(/"/g, '""')}"`).join(","))
+      .join("\n");
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv" }));
+    a.download = `novels-forever-report-${new Date().toISOString().slice(0, 10)}.csv`;
+    a.click();
+    URL.revokeObjectURL(a.href);
+  };
+
   return (
     <section className="space-y-6">
       <div>
@@ -86,6 +176,21 @@ export function AnalyticsPanel() {
         <p className="text-sm text-muted-foreground">
           Full report of your website — updates every minute.
         </p>
+        <div className="mt-3 flex flex-wrap items-center gap-2">
+          {([7, 14, 30] as const).map((r) => (
+            <Button
+              key={r}
+              size="sm"
+              variant={range === r ? "gold" : "outline"}
+              onClick={() => setRange(r)}
+            >
+              Last {r} days
+            </Button>
+          ))}
+          <Button size="sm" variant="outline" onClick={exportCsv}>
+            <Download /> Download report (CSV)
+          </Button>
+        </div>
       </div>
 
       <div className="rounded-2xl border border-primary/40 bg-primary/5 p-4">
@@ -142,11 +247,28 @@ export function AnalyticsPanel() {
         />
       </div>
 
+      <Card title="Advanced insights" hint="Calculated from your live numbers">
+        <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+          {insights.map((i) => (
+            <div key={i.label} className="rounded-xl border border-border bg-background/40 p-3">
+              <p className="flex items-center gap-1 text-xs text-muted-foreground">
+                <TrendingUp className="h-3 w-3 text-primary" /> {i.label}
+              </p>
+              <p className="mt-1 font-display text-2xl text-primary">{i.value}</p>
+              <p className="text-xs text-muted-foreground">{i.hint}</p>
+            </div>
+          ))}
+        </div>
+      </Card>
+
       <div className="grid gap-4 lg:grid-cols-2">
-        <Card title="Earnings — last 30 days" hint="Paid payments per day (PKR)">
+        <Card
+          title={`Earnings — last ${range} days`}
+          hint={`PKR ${n(rangeRevenue)} in this period`}
+        >
           <div className="h-60">
             <ResponsiveContainer>
-              <AreaChart data={data.revenue_daily}>
+              <AreaChart data={revenueDaily}>
                 <defs>
                   <linearGradient id="rev" x1="0" y1="0" x2="0" y2="1">
                     <stop offset="0%" stopColor="var(--primary)" stopOpacity={0.6} />
@@ -178,10 +300,13 @@ export function AnalyticsPanel() {
             </ResponsiveContainer>
           </div>
         </Card>
-        <Card title="New readers — last 30 days" hint={`${n(signups30)} sign-ups in 30 days`}>
+        <Card
+          title={`New readers — last ${range} days`}
+          hint={`${n(rangeSignups)} sign-ups (${n(signups30)} in 30 days)`}
+        >
           <div className="h-60">
             <ResponsiveContainer>
-              <BarChart data={data.signups}>
+              <BarChart data={signupsRange}>
                 <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" />
                 <XAxis
                   dataKey="day"
@@ -371,6 +496,39 @@ export function AnalyticsPanel() {
           </ul>
         </Card>
       </div>
+
+      <Card title="Every novel's performance" hint="Listens, PDF reads and downloads per novel">
+        {allNovels.length === 0 ? (
+          <p className="text-sm text-muted-foreground">No activity yet.</p>
+        ) : (
+          <div className="max-h-96 overflow-auto">
+            <table className="w-full text-sm">
+              <thead className="sticky top-0 bg-card text-left text-xs text-muted-foreground">
+                <tr>
+                  <th className="py-2">Novel</th>
+                  <th className="text-right">Listens</th>
+                  <th className="text-right">Share</th>
+                  <th className="text-right">PDF reads</th>
+                  <th className="text-right">Downloads</th>
+                </tr>
+              </thead>
+              <tbody>
+                {allNovels.map((x) => (
+                  <tr key={x.slug} className="border-t border-border">
+                    <td className="max-w-48 truncate py-2">{x.name}</td>
+                    <td className="text-right">{n(x.views)}</td>
+                    <td className="text-right">
+                      {pct(Number(x.views), Number(data.total_listens))}
+                    </td>
+                    <td className="text-right">{n(x.pdf_reads)}</td>
+                    <td className="text-right">{n(x.pdf_downloads)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </Card>
 
       <p className="flex items-center gap-2 text-xs text-muted-foreground">
         <Headphones className="h-3.5 w-3.5" /> {n(data.total_pdf_downloads)} PDF downloads in total.
