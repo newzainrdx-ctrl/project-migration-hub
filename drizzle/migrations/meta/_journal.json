@@ -50,6 +50,13 @@
       "when": 1796381343482,
       "tag": "0006_add_helper_role",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1796381896285,
+      "tag": "0007_announcements_readers_only",
+      "breakpoints": true
     }
   ]
 }
