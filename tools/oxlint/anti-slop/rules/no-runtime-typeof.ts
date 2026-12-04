@@ -4,7 +4,9 @@ type RuntimeFunction = ESTree.ArrowFunctionExpression | ESTree.Function;
 
 function isRuntimeFunction(node: ESTree.Node): node is RuntimeFunction {
   return (
-    node.type === "ArrowFunctionExpression" || node.type === "FunctionDeclaration" || node.type === "FunctionExpression"
+    node.type === "ArrowFunctionExpression" ||
+    node.type === "FunctionDeclaration" ||
+    node.type === "FunctionExpression"
   );
 }
 
@@ -56,8 +58,15 @@ export const noRuntimeTypeofRule = {
       UnaryExpression(node) {
         const option = context.options?.[0];
         const allowInTypeGuards =
-          typeof option === "object" && option !== null && !Array.isArray(option) && option.allowInTypeGuards === true;
-        if (node.operator === "typeof" && !isExistenceProbe(node) && (!allowInTypeGuards || !isInsideTypeGuard(node))) {
+          typeof option === "object" &&
+          option !== null &&
+          !Array.isArray(option) &&
+          option.allowInTypeGuards === true;
+        if (
+          node.operator === "typeof" &&
+          !isExistenceProbe(node) &&
+          (!allowInTypeGuards || !isInsideTypeGuard(node))
+        ) {
           context.report({ node, messageId: "runtimeTypeof" });
         }
       },

@@ -26,7 +26,10 @@ export function functionParameterTypeAnnotation(
 }
 
 /** Return only a function parameter's local binding, excluding its annotation and default value. */
-export function functionParameterBindingName(parameter: FunctionParameter, sourceCode: SourceCode): string {
+export function functionParameterBindingName(
+  parameter: FunctionParameter,
+  sourceCode: SourceCode,
+): string {
   if (parameter.type === "TSParameterProperty") {
     return functionParameterBindingName(parameter.parameter, sourceCode);
   }
@@ -40,5 +43,7 @@ export function functionParameterBindingName(parameter: FunctionParameter, sourc
 
   const sourceText = sourceCode.getText(parameter);
   const annotationStart = parameter.typeAnnotation?.start;
-  return annotationStart === undefined ? sourceText : sourceText.slice(0, annotationStart - parameter.start).trimEnd();
+  return annotationStart === undefined
+    ? sourceText
+    : sourceText.slice(0, annotationStart - parameter.start).trimEnd();
 }

@@ -1,0 +1,55 @@
+{
+  "version": "7",
+  "dialect": "postgresql",
+  "entries": [
+    {
+      "idx": 0,
+      "version": "7",
+      "when": 1796369363784,
+      "tag": "0000_novels_forever_schema",
+      "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1796372270450,
+      "tag": "0001_add_helper_role",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1796372305019,
+      "tag": "0002_helping_zone_and_analytics",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1796377528386,
+      "tag": "0003_add_helper_role_value",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1796379459574,
+      "tag": "0004_reader_security_questions",
+      "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1796379485067,
+      "tag": "0005_fix_reset_with_answers",
+      "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1796381343482,
+      "tag": "0006_add_helper_role",
+      "breakpoints": true
+    }
+  ]
+}

@@ -127,7 +127,12 @@ const SUSPICIOUS = [
 ];
 
 /** oxlint's perf rules that @cloudflare/oxlint-config leaves off, as of oxlint 1.94. */
-const PERF = ["no-await-in-loop", "no-useless-call", "oxc/no-map-spread", "unicorn/prefer-array-find"];
+const PERF = [
+  "no-await-in-loop",
+  "no-useless-call",
+  "oxc/no-map-spread",
+  "unicorn/prefer-array-find",
+];
 
 /** Restriction rules this config adds. The category as a whole contradicts itself, so it is not enabled. */
 const RESTRICTION = [
@@ -250,7 +255,8 @@ const RULES: DummyRuleMap = {
       ...(cloudflare.overrides ?? [])
         .filter(
           ({ files }) =>
-            files.some((glob) => TYPESCRIPT_FILE.test(glob)) && !files.some((glob) => TEST_FILE.test(glob)),
+            files.some((glob) => TYPESCRIPT_FILE.test(glob)) &&
+            !files.some((glob) => TEST_FILE.test(glob)),
         )
         .flatMap(({ rules }) => Object.entries(rules ?? {})),
     ].filter(([rule]) => !NOT_APPLICABLE.test(rule)),
