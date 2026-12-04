@@ -9,7 +9,6 @@ import {
   type ErrorComponentProps,
 } from "@tanstack/react-router";
 import { useEffect, type ReactNode } from "react";
-import { toast } from "sonner";
 
 import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
@@ -174,12 +173,9 @@ function RootComponent() {
     const { data } = supabase.auth.onAuthStateChange((event, session) => {
       if (event !== "SIGNED_IN" && event !== "SIGNED_OUT" && event !== "USER_UPDATED") return;
       if (event === "SIGNED_IN" && session) {
-        void activateReaderSession(session.access_token).catch(async () => {
-          await supabase.auth.signOut({ scope: "local" });
-          toast.error(
-            "We could not protect this sign-in. Please check your connection and sign in again.",
-          );
-        });
+        // A failed claim must not sign anyone out (it kicked the owner on brief network
+        // errors); SingleDeviceGuard still enforces one device for readers.
+        void activateReaderSession(session.access_token).catch(() => undefined);
       }
       if (event === "SIGNED_OUT") queryClient.setQueryData(["owner-session"], null);
       router.invalidate();

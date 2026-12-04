@@ -21,18 +21,20 @@ export function ReaderOnboardingGate() {
     void (async () => {
       const { data: u } = await supabase.auth.getUser();
       if (!u.user) return setState("skip");
-      const { data: roles } = await supabase
+      const { data: roles, error: rolesError } = await supabase
         .from("user_roles")
         .select("role")
         .eq("user_id", u.user.id)
         .in("role", ["admin", "helper"]);
-      if (roles && roles.length > 0) return setState("skip");
-      const { data } = await supabase
+      // Owner and helper never see the reader setup; when roles can't be read, don't block anyone.
+      if (rolesError || (roles && roles.length > 0)) return setState("skip");
+      const { data, error } = await supabase
         .from("reader_onboarding")
         .select("q1, channels_joined_at")
         .eq("user_id", u.user.id)
         .maybeSingle();
-      if (!data?.q1) setState("questions");
+      if (error) setState("skip");
+      else if (!data?.q1) setState("questions");
       else if (!data.channels_joined_at) setState("channels");
       else setState("skip");
     })();
