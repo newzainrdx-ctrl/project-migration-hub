@@ -84,4 +84,4 @@ Reader pages live under `src/routes/_reader/` (signed-out visitors go to `/login
 
 Announcement files use the private `announcements` bucket + signed URLs (workspace blocks public buckets). The account password and admin role are the real boundary.
 
-- Lint script is `eslint .` (the app's own standard carried over in the migration); the strict Oxlint set is not run on this codebase.
+- Lint is `eslint .` (app's own standard, kept from migration).
