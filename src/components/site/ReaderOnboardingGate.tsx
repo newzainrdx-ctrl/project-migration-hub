@@ -51,18 +51,13 @@ export function ReaderOnboardingGate() {
     >
       <div className="mx-auto max-w-md px-4 py-10">
         <div className="bg-card-grad gold-frame rounded-2xl p-6">
-          <div className="flex items-center justify-between gap-3">
-            <p className="text-xs uppercase tracking-widest text-muted-foreground">
-              Optional setup · Step {state === "questions" ? 1 : 2} of 2
-            </p>
-            <Button type="button" variant="ghost" size="sm" onClick={() => setState("skip")}>
-              Remind me later
-            </Button>
-          </div>
+          <p className="text-center text-xs uppercase tracking-widest text-muted-foreground">
+            Optional setup · Step {state === "questions" ? 1 : 2} of 2
+          </p>
           {state === "questions" ? (
-            <QuestionsStep onDone={() => setState("channels")} />
+            <QuestionsStep onDone={() => setState("channels")} onLater={() => setState("skip")} />
           ) : (
-            <ChannelsStep onDone={() => setState("skip")} />
+            <ChannelsStep onDone={() => setState("skip")} onLater={() => setState("skip")} />
           )}
         </div>
       </div>
@@ -70,7 +65,7 @@ export function ReaderOnboardingGate() {
   );
 }
 
-function QuestionsStep({ onDone }: { onDone: () => void }) {
+function QuestionsStep({ onDone, onLater }: { onDone: () => void; onLater: () => void }) {
   const [items, setItems] = useState([
     { q: SECURITY_QUESTIONS[0]!, a: "" },
     { q: SECURITY_QUESTIONS[1]!, a: "" },
@@ -144,11 +139,21 @@ function QuestionsStep({ onDone }: { onDone: () => void }) {
       <Button type="submit" variant="gold" size="xl" className="w-full" disabled={busy}>
         {busy && <Loader2 className="animate-spin" />} Save and continue
       </Button>
+      <Button
+        type="button"
+        variant="outline"
+        size="lg"
+        className="w-full"
+        disabled={busy}
+        onClick={onLater}
+      >
+        Remind me later
+      </Button>
     </form>
   );
 }
 
-function ChannelsStep({ onDone }: { onDone: () => void }) {
+function ChannelsStep({ onDone, onLater }: { onDone: () => void; onLater: () => void }) {
   const [yt, setYt] = useState(false);
   const [wa, setWa] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -195,6 +200,16 @@ function ChannelsStep({ onDone }: { onDone: () => void }) {
       </Button>
       <Button variant="gold" size="xl" className="w-full" disabled={busy} onClick={finish}>
         {busy && <Loader2 className="animate-spin" />} Continue to the library
+      </Button>
+      <Button
+        type="button"
+        variant="outline"
+        size="lg"
+        className="w-full"
+        disabled={busy}
+        onClick={onLater}
+      >
+        Remind me later
       </Button>
       {(!yt || !wa) && (
         <p className="text-center text-xs text-muted-foreground">
