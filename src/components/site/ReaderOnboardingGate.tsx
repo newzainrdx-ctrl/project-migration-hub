@@ -13,7 +13,7 @@ const link = (id: string) => NADIA_SOCIALS.find((s) => s.id === id)?.url ?? "#";
 
 type State = "loading" | "skip" | "questions" | "channels";
 
-/** After sign-in, readers must set security questions and join YouTube + WhatsApp before using the site. */
+/** Optional reader setup: remind later dismisses it now and asks again on a future visit. */
 export function ReaderOnboardingGate() {
   const [state, setState] = useState<State>("loading");
 
@@ -51,9 +51,14 @@ export function ReaderOnboardingGate() {
     >
       <div className="mx-auto max-w-md px-4 py-10">
         <div className="bg-card-grad gold-frame rounded-2xl p-6">
-          <p className="text-center text-xs uppercase tracking-widest text-muted-foreground">
-            Step {state === "questions" ? 1 : 2} of 2
-          </p>
+          <div className="flex items-center justify-between gap-3">
+            <p className="text-xs uppercase tracking-widest text-muted-foreground">
+              Optional setup · Step {state === "questions" ? 1 : 2} of 2
+            </p>
+            <Button type="button" variant="ghost" size="sm" onClick={() => setState("skip")}>
+              Remind me later
+            </Button>
+          </div>
           {state === "questions" ? (
             <QuestionsStep onDone={() => setState("channels")} />
           ) : (
@@ -106,8 +111,8 @@ function QuestionsStep({ onDone }: { onDone: () => void }) {
         <ShieldCheck className="mx-auto h-10 w-10 text-primary" />
         <h2 className="mt-2 font-display text-2xl text-gold">Secure your account</h2>
         <p className="mt-1 text-sm text-muted-foreground">
-          If you forget your password, you can reset it by answering these questions. Remember your
-          answers.
+          Optional: these answers can help you reset a forgotten password. You can also set them
+          later.
         </p>
       </div>
       {items.map((it, i) => (
@@ -149,6 +154,11 @@ function ChannelsStep({ onDone }: { onDone: () => void }) {
   const [busy, setBusy] = useState(false);
 
   const finish = async () => {
+    // Skipping stays unfinished so the optional invitation can return on a future visit.
+    if (!yt || !wa) {
+      onDone();
+      return;
+    }
     setBusy(true);
     const { error } = await supabase.rpc("mark_channels_joined");
     setBusy(false);
@@ -164,7 +174,7 @@ function ChannelsStep({ onDone }: { onDone: () => void }) {
       <div className="text-center">
         <h2 className="font-display text-2xl text-gold">Join Nadia's channels</h2>
         <p className="mt-1 text-sm text-muted-foreground">
-          Join YouTube and WhatsApp to continue. Instagram is optional.
+          YouTube, WhatsApp and Instagram are optional. Continue now or join whenever you like.
         </p>
       </div>
       <Button asChild variant="youtube" size="lg" className="w-full">
@@ -183,18 +193,12 @@ function ChannelsStep({ onDone }: { onDone: () => void }) {
           <BrandIcon id="instagram" className="h-5 w-5" /> Follow on Instagram (optional)
         </a>
       </Button>
-      <Button
-        variant="gold"
-        size="xl"
-        className="w-full"
-        disabled={!yt || !wa || busy}
-        onClick={finish}
-      >
+      <Button variant="gold" size="xl" className="w-full" disabled={busy} onClick={finish}>
         {busy && <Loader2 className="animate-spin" />} Continue to the library
       </Button>
       {(!yt || !wa) && (
         <p className="text-center text-xs text-muted-foreground">
-          Open YouTube and WhatsApp first.
+          No joining required—we'll remind you again later.
         </p>
       )}
     </div>
