@@ -10,7 +10,7 @@ import {
  * The only place that registers the offline service worker.
  * It never registers in development, inside the editor preview, or with ?sw=off.
  */
-const PROJECT_ID = "a10325f7-4b15-46e6-b27f-4514116b5d62";
+const PROJECT_ID = "e1b32efc-b513-40d1-9c12-30b0fb0951fc";
 const PREVIEW_LABEL = /^(?:id-preview|preview)(?:-[a-z0-9]+)?--.+$/;
 const LOVABLE_HOSTS = [".lovable.app", ".gpt-eng.com", ".gptengineer.run"];
 
@@ -33,15 +33,27 @@ function isRefusedContext(): boolean {
 }
 
 async function unregisterAppWorker() {
-  const regs = await navigator.serviceWorker.getRegistrations();
-  await Promise.allSettled(
-    regs
-      .filter((r) => {
-        const url = r.active?.scriptURL ?? r.waiting?.scriptURL ?? r.installing?.scriptURL;
-        return url ? new URL(url).pathname === "/sw.js" : false;
-      })
-      .map((r) => r.unregister()),
-  );
+  if (typeof navigator.serviceWorker.getRegistrations !== "function") return;
+  try {
+    const regs = await navigator.serviceWorker.getRegistrations();
+    await Promise.allSettled(
+      regs
+        .filter((r) => {
+          const url = r.active?.scriptURL ?? r.waiting?.scriptURL ?? r.installing?.scriptURL;
+          return url ? new URL(url).pathname === "/sw.js" : false;
+        })
+        .map((r) => r.unregister()),
+    );
+  } catch {
+    // Older or privacy-restricted browsers can refuse registration access.
+  }
+}
+
+async function cacheCurrentPage(registration: ServiceWorkerRegistration) {
+  if (!("caches" in window)) return;
+  const cache = await caches.open(`workbox-runtime-${registration.scope}`);
+  const path = window.location.pathname;
+  if (!(await cache.match(path))) await cache.add(path);
 }
 
 let started = false;
@@ -53,7 +65,10 @@ export function setupServiceWorker() {
     void unregisterAppWorker();
     return;
   }
-  void navigator.serviceWorker.register("/sw.js", { scope: "/" }).catch(() => {});
+  void navigator.serviceWorker
+    .register("/sw.js", { scope: "/" })
+    .then(cacheCurrentPage)
+    .catch(() => {});
 }
 
 /* ---------- "Install app" prompt ---------- */
@@ -98,10 +113,19 @@ export function useInstallApp() {
     update();
     listeners.add(update);
     const displayMode = window.matchMedia("(display-mode: standalone)");
-    displayMode.addEventListener("change", update);
+    if (typeof displayMode.addEventListener === "function") {
+      displayMode.addEventListener("change", update);
+    } else {
+      // Safari before 14 only supports the legacy media-query listener API.
+      displayMode.addListener(update);
+    }
     return () => {
       listeners.delete(update);
-      displayMode.removeEventListener("change", update);
+      if (typeof displayMode.removeEventListener === "function") {
+        displayMode.removeEventListener("change", update);
+      } else {
+        displayMode.removeListener(update);
+      }
     };
   }, []);
 

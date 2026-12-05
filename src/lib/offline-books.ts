@@ -47,7 +47,7 @@ export async function saveBook(slug: string, data: ArrayBuffer): Promise<boolean
 async function warmPages(slug: string) {
   if (!navigator.onLine) return;
   try {
-    const pages = await caches.open("nf-pages");
+    const pages = await caches.open(`workbox-runtime-${new URL("/", window.location.origin).href}`);
     for (const path of [`/read/${slug}`, "/pdfs"]) {
       const res = await fetch(path, { credentials: "same-origin" });
       if (res.ok) await pages.put(new URL(path, window.location.origin).href, res);

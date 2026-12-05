@@ -34,8 +34,8 @@ export default defineConfig({
       injectRegister: null,
       devOptions: { enabled: false },
       filename: "sw.js",
-      // Vercel serves the client from .vercel/output/static, so the service worker must land there.
-      ...(process.env["VERCEL"] ? { outDir: ".vercel/output/static" } : {}),
+      // TanStack serves browser files from dist/client; Vercel uses its static output directory.
+      outDir: process.env["VERCEL"] ? ".vercel/output/static" : "dist/client",
       manifest: false,
       workbox: {
         globPatterns: ["**/*.{js,mjs,css,woff2,png,svg,ico,webp,jpg,webmanifest}"],
@@ -53,9 +53,7 @@ export default defineConfig({
               !url.pathname.startsWith("/api/"),
             handler: "NetworkFirst",
             options: {
-              cacheName: "nf-pages",
               networkTimeoutSeconds: 4,
-              expiration: { maxEntries: 150 },
               cacheableResponse: { statuses: [200] },
             },
           },

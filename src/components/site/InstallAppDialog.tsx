@@ -102,6 +102,10 @@ export function InstallAppDialog({
                 Confirm <strong>Install</strong>. Novels Forever appears on your home screen.
               </InstallStep>
             </ol>
+            <p className="text-sm text-muted-foreground">
+              Using WhatsApp, Facebook or Instagram? Open this site in Chrome, Samsung Internet or
+              your phone's main browser first.
+            </p>
             {canPrompt && platform !== "ios" && (
               <Button
                 variant="gold"
@@ -135,7 +139,8 @@ export function InstallAppDialog({
             </ol>
             <p className="text-sm text-muted-foreground">
               Apple requires this final step in Safari; a website cannot install itself
-              automatically.
+              automatically. If you opened this link inside another app, choose Open in Safari
+              first.
             </p>
           </TabsContent>
         </Tabs>
