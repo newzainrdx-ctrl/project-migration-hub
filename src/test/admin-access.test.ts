@@ -6,6 +6,7 @@ describe("owner portal access", () => {
   it("allows only the admin role", () => {
     expect(isAdminRole("admin")).toBe(true);
     expect(isAdminRole("user")).toBe(false);
+    expect(isAdminRole("helper")).toBe(false);
     expect(isAdminRole("moderator")).toBe(false);
     expect(isAdminRole(null)).toBe(false);
   });

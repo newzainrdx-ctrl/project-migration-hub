@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import {
   Bell,
+  Archive,
   Crown,
   Gift,
   BookOpen,
@@ -35,6 +36,7 @@ import { BarChart3, Megaphone, ShieldCheck, UserRound } from "lucide-react";
 import { AnalyticsPanel } from "@/components/admin/AnalyticsPanel";
 import { AnnouncementsPanel } from "@/components/admin/AnnouncementsPanel";
 import { SecurityPanel } from "@/components/admin/SecurityPanel";
+import { BackupPanel } from "@/components/admin/BackupPanel";
 import { supabase } from "@/integrations/supabase/client";
 import { allReviewsQuery, feedbackQuery, isAdminRole } from "@/lib/admin";
 import { refreshCatalog } from "@/lib/admin-catalog";
@@ -60,6 +62,7 @@ const TABS = [
   "announcements",
   "security",
   "analytics",
+  "backup",
 ] as const;
 type Tab = (typeof TABS)[number];
 
@@ -162,6 +165,7 @@ function AdminPage() {
     { id: "messages", label: "Messages", icon: Inbox },
     { id: "profile", label: "Profile picture", icon: UserRound },
     { id: "security", label: "Security", icon: ShieldCheck },
+    { id: "backup", label: "Backup", icon: Archive },
   ];
   const go = (t: Tab) => void navigate({ search: { tab: t }, replace: true });
   const actions = [
@@ -297,6 +301,7 @@ function AdminPage() {
           {tab === "announcements" && <AnnouncementsPanel />}
           {tab === "security" && <SecurityPanel />}
           {tab === "analytics" && <AnalyticsPanel />}
+          {tab === "backup" && <BackupPanel />}
         </div>
       </div>
 

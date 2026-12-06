@@ -1,0 +1,66 @@
+NOVELS FOREVER — BACKUP AUR SAFE TRANSFER GUIDE
+
+Yeh guide hai, database backup nahin. Neeche chaar cheezen alag save karein.
+
+1. POORA DATABASE AUR LOGIN ACCOUNTS
+Lovable mein isi project ko kholen:
+More → Database → Manage → Settings
+Export project data → Export data
+Database → Export → Start export
+Email ke link se export download karein. More → Storage mein bhi export save hota hai.
+Har 24 ghante mein ek export, 500 GiB tak. Paused project ko pehle resume karein.
+
+Export mein poora database, structure aur data hota hai, users ke accounts aur
+password hashes samet. Profiles, roles, payments, memberships, reviews,
+security answers ke saved hashes, announcements, catalog aur settings shamil hain.
+Password hashes readable passwords nahin hote.
+
+2. STORAGE FILES
+More → Storage se sab buckets ke files download karein:
+novel-pdfs, novel-covers, announcements aur doosre maujooda buckets.
+Folder/file names aur paths wahi rakhein.
+Database export aur daily backups mein storage files nahin hote.
+YouTube/Google Drive files un services par rehte hain; unki apni copies aur
+access alag mehfooz rakhein.
+
+3. CODE
+Deploy wali GitHub repository: Code → Download ZIP.
+Lovable wali repository alag hai to uski ZIP bhi alag save karein.
+GitHub code mein live users/payments/reviews ka data nahin hota.
+Database export mein Edge Function code nahin aata; agar koi aisi function
+alag deploy ho to uska source bhi alag rakhein.
+
+4. SECRETS AUR SETTINGS
+Payment account se GetPay credentials secure password manager mein rakhein.
+Hosting environment settings, login return addresses aur payment webhook
+address ka record rakhein. Secrets, provider settings aur API keys export
+mein nahin aate. Keys kabhi public repository mein na daalein.
+
+SIRF REPOSITORY / VERCEL DEPLOYMENT BADALNI HAI
+Naye code ko isi Lovable Cloud se connected rakhein. Data import nahin chahiye.
+Hosting mein GetPay secrets set karein. Address badle to login returns aur
+GetPay webhook update karein. Sign-in, reviews aur payment confirmation test karein.
+
+DATABASE BHI ALAG KARNA HAI
+Pehle export aur files save karein. Export apne alag database project mein
+restore karwayein. Storage files same paths par upload karein. Auth/provider
+settings, hosting configuration aur payment keys dobara configure karein.
+Sahi auth restore par users apne passwords rakh sakte hain kyun ke export
+password hashes rakhta hai. Login, paid access, reviews, PDFs aur payment
+confirmation ko nayi site par test karein.
+Final export se cutover tak sign-ups/reviews/payments rok dein taake naye
+records miss na hon. Nayi site verify hone tak purani site/database delete na karein.
+Lovable Remix data clone nahin: structure copy hota hai, data nahin.
+
+DAILY SNAPSHOT RESTORE
+Cloud roz ek automatic database backup rakhta hai, taqreeban 14 din tak.
+Available UTC timestamps sirf More → Database → Manage → Backups mein dekhein.
+Restore isi project ko in-place roll back karta hai; doosre Cloud backend
+mein is Backups page se restore nahin hota.
+Exact waqt ka point-in-time restore nahin: daily snapshots hi available hain.
+Restore permanent hai: snapshot ke baad ka data kho jata hai, schema bhi
+purana hota hai aur code mismatch kar sakta hai. Database kuch minutes
+unavailable ho sakta hai. Pehle current export lein; restore ke baad app test karein.
+
+Backup private user data rakhta hai. Encrypted storage mein mehfooz karein;
+public link ya repository par na rakhein.

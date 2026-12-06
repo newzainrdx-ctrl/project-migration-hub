@@ -66,7 +66,7 @@ Library shelves (short / complete / ongoing) come from `shelfOf` in `src/lib/cat
 Reader-facing Long novels uses `matchesShelf` to group complete and ongoing shelves without changing stored owner shelf choices, so length browsing preserves completion status.
 
 
-Safepay checkout uses reader-scoped RPCs; return, webhook and recovery verify paid tracker, amount and currency, then call token-checked `server_complete_safepay` with `GETPAY_DB_TOKEN`, so Vercel needs no master key.
+Backups use Cloud export, not app dumps, to preserve auth. Removed payment UI/handlers keep records so past payments remain recoverable.
 
 GetPay payment code never uses the service-role client: checkout calls `start_getpay_payment`/`set_getpay_tracker` with the reader's session, and the webhook/return call `server_complete_getpay` with `GETPAY_DB_TOKEN` (hash-checked in `payment_server_keys`), so payments work on Vercel where no master key exists.
 Deploys to Lovable and Vercel; on Vercel (`VERCEL` set) `vite.config.ts` forces this Cloud URL/publishable key and `src/server.ts` mirrors them to `process.env`, since old Vercel settings pointed at the previous backend. No service-role key there.
