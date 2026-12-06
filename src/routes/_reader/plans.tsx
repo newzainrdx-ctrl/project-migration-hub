@@ -10,6 +10,7 @@ import { openLogin } from "@/lib/reader";
 import { plansQuery, settingsQuery, useMemberAccess, whatsappLink } from "@/lib/membership";
 import { cn } from "@/lib/utils";
 import { startGetPayCheckout, syncMyGetPayPayments } from "@/lib/getpay.functions";
+import { startCheckout, syncMySafepayPayments } from "@/lib/safepay.functions";
 
 export const Route = createFileRoute("/_reader/plans")({
   head: () => ({
@@ -18,7 +19,7 @@ export const Route = createFileRoute("/_reader/plans")({
       {
         name: "description",
         content:
-          "Unlock every paid Urdu audio novel and episode on Novels Forever. Choose a 1, 2 or 3 month plan and pay securely online with GetPay.",
+          "Unlock every paid Urdu audio novel and episode on Novels Forever. Choose a 1, 2 or 3 month plan and pay securely online with GetPay or Safepay.",
       },
       { property: "og:title", content: "Membership Plans — Novels Forever" },
       {
@@ -41,20 +42,23 @@ function PlansPage() {
   const { account, until, isFree } = useMemberAccess();
   const qc = useQueryClient();
   const checkout = useServerFn(startGetPayCheckout);
+  const safepayCheckout = useServerFn(startCheckout);
+  const [provider, setProvider] = useState<"getpay" | "safepay">("getpay");
   const [paying, setPaying] = useState<string | null>(null);
   const sync = useServerFn(syncMyGetPayPayments);
+  const syncSafepay = useServerFn(syncMySafepayPayments);
 
   useEffect(() => {
     if (!account) return;
-    sync()
-      .then((r) => {
-        if (r.activated > 0) {
+    Promise.allSettled([sync(), syncSafepay()])
+      .then((results) => {
+        if (results.some((r) => r.status === "fulfilled" && r.value.activated > 0)) {
           toast.success("Payment received! Your plan is now active.");
           void qc.invalidateQueries({ queryKey: ["my-membership"] });
         }
       })
       .catch(() => {});
-  }, [account, sync, qc]);
+  }, [account, sync, syncSafepay, qc]);
   const wa = whatsappLink(settings?.whatsapp);
   const active = (plans ?? []).filter((p) => p.active);
   const best =
@@ -70,7 +74,7 @@ function PlansPage() {
       void qc.invalidateQueries({ queryKey: ["my-membership"] });
     } else if (status === "cancelled") toast("Payment cancelled. No money was taken.");
     else if (status === "pending")
-      toast("Payment is still processing. Your plan will start as soon as GetPay confirms it.");
+      toast("Payment is still processing. Your plan will start once your payment is confirmed.");
     else toast.error("Payment could not be confirmed. If money was taken, contact us on WhatsApp.");
     window.history.replaceState(null, "", "/plans");
   }, [qc]);
@@ -78,7 +82,7 @@ function PlansPage() {
   const pay = async (planId: string) => {
     setPaying(planId);
     try {
-      const r = await checkout({ data: { planId } });
+      const r = await (provider === "safepay" ? safepayCheckout : checkout)({ data: { planId } });
       if (r.url) {
         window.location.href = r.url;
         return;
@@ -101,7 +105,7 @@ function PlansPage() {
         <p className="text-xs uppercase tracking-[0.3em] text-primary/80">Membership</p>
         <h1 className="mt-2 font-display text-5xl font-semibold md:text-6xl">Unlock every story</h1>
         <p className="mx-auto mt-3 max-w-2xl text-muted-foreground">
-          Pay securely online with GetPay — paid novels and episodes open for you right away.
+          Pay securely online with GetPay or Safepay — paid novels and episodes open after payment confirmation.
           {settings?.trialDays ? ` New readers get a ${settings.trialDays}-day free trial.` : ""}
         </p>
         {account && until && (
@@ -147,6 +151,19 @@ function PlansPage() {
           </p>
         )}
       </div>
+
+      <fieldset className="mx-auto mt-8 max-w-sm">
+        <legend className="mb-3 w-full text-center text-sm text-muted-foreground">Payment method</legend>
+        <div role="radiogroup" aria-label="Payment method" className="grid grid-cols-2 gap-3">
+          {(["getpay", "safepay"] as const).map((method) => (
+            <Button key={method} type="button" role="radio" aria-checked={provider === method}
+              variant={provider === method ? "gold" : "glass"} disabled={paying !== null}
+              onClick={() => setProvider(method)}>
+              <CreditCard /> {method === "getpay" ? "GetPay" : "Safepay"}
+            </Button>
+          ))}
+        </div>
+      </fieldset>
 
       <div className="mt-12 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
         {active.length === 0 && (
@@ -200,7 +217,7 @@ function PlansPage() {
                 disabled={paying !== null}
                 onClick={() => void pay(p.id)}
               >
-                {paying === p.id ? <Loader2 className="animate-spin" /> : <CreditCard />} Pay now
+                {paying === p.id ? <Loader2 className="animate-spin" /> : <CreditCard />} Pay with {provider === "getpay" ? "GetPay" : "Safepay"}
               </Button>
             ) : (
               <Button variant="glass" className="mt-6" onClick={() => openLogin()}>
@@ -214,7 +231,7 @@ function PlansPage() {
       <ol className="mx-auto mt-14 grid max-w-4xl gap-4 sm:grid-cols-3">
         {[
           "Sign in and choose a plan",
-          "Pay securely with GetPay",
+          "Pay securely with GetPay or Safepay",
           "Your plan starts instantly",
         ].map((t, i) => (
           <li key={t} className="rounded-xl border border-border p-4 text-sm">

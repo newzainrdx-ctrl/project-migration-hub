@@ -910,6 +910,16 @@ export type Database = {
         }
         Returns: string
       }
+      server_complete_safepay: {
+        Args: {
+          _amount: number
+          _currency: string
+          _reference: string
+          _token: string
+          _tracker: string
+        }
+        Returns: string
+      }
       set_getpay_tracker: {
         Args: { _payment_id: string; _tracker: string }
         Returns: undefined
@@ -917,6 +927,10 @@ export type Database = {
       set_owner_lock: {
         Args: { _code: string; _kind: string }
         Returns: undefined
+      }
+      set_safepay_tracker: {
+        Args: { _payment_id: string; _tracker: string }
+        Returns: boolean
       }
       set_security_answers: {
         Args: {
@@ -930,6 +944,15 @@ export type Database = {
         Returns: undefined
       }
       start_getpay_payment: {
+        Args: { _plan_id: string }
+        Returns: {
+          amount: number
+          currency: string
+          payment_id: string
+          plan_name: string
+        }[]
+      }
+      start_safepay_payment: {
         Args: { _plan_id: string }
         Returns: {
           amount: number

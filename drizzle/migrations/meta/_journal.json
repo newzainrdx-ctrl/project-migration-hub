@@ -64,6 +64,20 @@
       "when": 1796383569529,
       "tag": "0008_owner_only_member_statistics",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1796533715713,
+      "tag": "0009_safepay_vercel_payments",
+      "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1796533846662,
+      "tag": "0010_safepay_saved_order_reference",
+      "breakpoints": true
     }
   ]
 }

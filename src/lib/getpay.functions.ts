@@ -73,6 +73,7 @@ export const syncMyGetPayPayments = createServerFn({ method: "POST" })
       .eq("user_id", context.userId)
       .eq("status", "pending")
       .not("tracker", "is", null)
+      .not("tracker", "like", "track_%")
       .order("created_at", { ascending: false })
       .limit(5);
     let activated = 0;

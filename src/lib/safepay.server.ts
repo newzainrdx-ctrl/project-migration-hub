@@ -1,4 +1,11 @@
 // Server-only Safepay helpers (Express / Hosted Checkout).
+import { z } from "zod";
+
+export const SAFEPAY_TRACKER = /^track_[A-Za-z0-9-]{8,80}$/;
+
+export function safepayReady() {
+  return Boolean(process.env["SAFEPAY_API_KEY"] && process.env["SAFEPAY_SECRET_KEY"]);
+}
 export function safepayEnv() {
   const env = process.env["SAFEPAY_ENV"] === "production" ? "production" : "sandbox";
   const api =
@@ -9,6 +16,7 @@ export function safepayEnv() {
 }
 
 export async function safepayRequest(method: string, path: string, body?: unknown) {
+  if (!safepayReady()) throw new Error("Safepay is not configured.");
   const { api } = safepayEnv();
   const res = await fetch(api + path, {
     method,
@@ -21,19 +29,37 @@ export async function safepayRequest(method: string, path: string, body?: unknow
   });
   const json = (await res.json().catch(() => null)) as { data?: unknown } | null;
   if (!res.ok) {
-    console.error("Safepay", path, res.status, JSON.stringify(json));
-    throw new Error("Safepay request failed");
+    // Provider responses may contain credentials or checkout tokens. Never log them.
+    console.error("Safepay request failed", path, res.status);
+    throw new Error(`Safepay request failed (${res.status}).`);
   }
   return json?.data;
 }
 
-/** True when Safepay says this tracker was paid. */
-export async function isPaid(tracker: string): Promise<boolean> {
-  const d = (await safepayRequest(
-    "GET",
-    `/reporter/api/v1/payments/${encodeURIComponent(tracker)}`,
-  )) as { tracker?: { state?: string } } | undefined;
-  return d?.tracker?.state === "TRACKER_ENDED";
+const paidTrackerSchema = z.object({
+  tracker: z.object({
+    token: z.string().regex(SAFEPAY_TRACKER),
+    state: z.literal("TRACKER_ENDED"),
+    purchase_totals: z.object({
+      quote_amount: z.object({ amount: z.number().int().positive(), currency: z.string().regex(/^[A-Z]{3}$/) }),
+    }),
+  }),
+});
+
+/** Only a provider-confirmed paid tracker supplies the amount/currency used for fulfilment. */
+export function paidConfirmation(data: unknown, tracker: string) {
+  const result = paidTrackerSchema.safeParse(data);
+  if (!result.success || result.data.tracker.token !== tracker) return null;
+  const total = result.data.tracker.purchase_totals.quote_amount;
+  return { amount: total.amount / 100, currency: total.currency };
+}
+
+export async function confirmAndCompletePayment(tracker: string) {
+  if (!SAFEPAY_TRACKER.test(tracker)) throw new Error("Invalid payment tracker.");
+  const live = await safepayRequest("GET", `/reporter/api/v1/payments/${encodeURIComponent(tracker)}`);
+  const paid = paidConfirmation(live, tracker);
+  if (!paid) return "pending";
+  return completePayment(tracker, paid.amount, paid.currency);
 }
 
 export async function hmacHex(
@@ -59,13 +85,30 @@ export function safeEqual(a: string, b: string): boolean {
   return r === 0;
 }
 
-/** Marks the checkout paid and adds membership time (idempotent). */
-export async function completePayment(tracker: string, reference: string | null) {
-  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-  const { data, error } = await supabaseAdmin.rpc("complete_payment", {
-    _tracker: tracker,
-    _reference: reference ?? "",
+export async function verifySafepaySignature(raw: string, signature: string, secret: string) {
+  if (!secret || !/^[a-f0-9]{128}$/i.test(signature)) return false;
+  const expected = signature.toLowerCase();
+  if (safeEqual(await hmacHex(secret, raw), expected)) return true;
+  try {
+    return safeEqual(await hmacHex(secret, JSON.stringify(JSON.parse(raw))), expected);
+  } catch {
+    return false;
+  }
+}
+
+/** Uses the same hash-checked payment-server token as GetPay; no master key on Vercel. */
+export async function completePayment(tracker: string, amount: number, currency: string) {
+  const url = import.meta.env["VITE_SUPABASE_URL"] || process.env["SUPABASE_URL"];
+  const key = import.meta.env["VITE_SUPABASE_PUBLISHABLE_KEY"] || process.env["SUPABASE_PUBLISHABLE_KEY"];
+  const token = process.env["GETPAY_DB_TOKEN"];
+  if (!url || !key || !token) throw new Error("Payment recording is not configured.");
+  const headers = { "Content-Type": "application/json", apikey: key };
+  // The token-checked RPC resolves the reference from its private saved order.
+  const res = await fetch(`${url}/rest/v1/rpc/server_complete_safepay`, {
+    method: "POST",
+    headers,
+    body: JSON.stringify({ _token: token, _tracker: tracker, _reference: "", _amount: amount, _currency: currency }),
   });
-  if (error) throw new Error(error.message);
-  return data as string;
+  if (!res.ok) throw new Error(`Could not record Safepay payment (${res.status}).`);
+  return String(await res.json());
 }

@@ -2,14 +2,15 @@ import { createFileRoute } from "@tanstack/react-router";
 
 // Safepay sends the reader back here with ?tracker=...; we ask Safepay directly whether it was paid.
 async function handle(request: Request) {
-  const { isPaid, completePayment } = await import("@/lib/safepay.server");
+  const { confirmAndCompletePayment, SAFEPAY_TRACKER } = await import("@/lib/safepay.server");
   const url = new URL(request.url);
   const tracker = url.searchParams.get("tracker") ?? "";
   const back = (s: string) => Response.redirect(`${url.origin}/plans?payment=${s}`, 303);
-  if (!/^track_[A-Za-z0-9-]{8,80}$/.test(tracker)) return back("failed");
+  if (!SAFEPAY_TRACKER.test(tracker)) return back("failed");
   try {
-    if (!(await isPaid(tracker))) return back("pending");
-    await completePayment(tracker, url.searchParams.get("reference"));
+    const result = await confirmAndCompletePayment(tracker);
+    if (result === "pending" || result === "not_found") return back("pending");
+    if (result !== "paid" && result !== "already_paid") return back("failed");
   } catch (e) {
     console.error("Safepay return", e);
     return back("failed");

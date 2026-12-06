@@ -8,7 +8,8 @@ Migration of Novels Forever into this project (details: `.lovable/migrate-extern
 - [ ] Import reader accounts and link them on first sign-in (waits on a users export).
 - [ ] Owner signs up again in this new backend (the owner email gets the owner role automatically).
 - [x] Sign-up: owner chose instant accounts, no email confirmation.
-- [ ] Safepay: add keys and verify checkout, return and webhook (waits on keys).
+- [x] Safepay: save Live API/secret keys securely and select production.
+- [ ] Safepay alongside GetPay: enable the payment choice and verify checkout/return/webhook; Vercel needs matching secrets and a fresh deploy, and the Safepay webhook needs its separate shared secret.
 - [ ] GetPay: add keys and verify checkout, return and webhook (waits on keys).
 - [ ] Re-upload PDFs, covers and the owner photo (waits on the files).
 - [ ] Verify sign-up, sign-in, the owner area, payment notifications and the one-device limit in the running app.
